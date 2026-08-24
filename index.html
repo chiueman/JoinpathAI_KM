@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流體輸送設備 AI-KM</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+
+<style>
+  :root {
+    --bg: #edefec;
+    --surface: #f8f8f6;
+    --surface-2: #ffffff;
+    --ink: #14171a;
+    --ink-soft: #33383a;
+    --ink-faint: #6b7275;
+    --border: #d6d9d6;
+    --border-strong: #a9aeab;
+    --grid-line: rgba(25, 28, 29, 0.055);
+
+    --accent: #b8631e;
+    --accent-strong: #8f4b14;
+    --accent-soft: #f3e4d3;
+
+    --data-blue: #2e6e82;
+    --data-blue-strong: #1f5266;
+    --data-blue-soft: #dce8ea;
+
+    --good: #3e7d4a;
+    --good-soft: #dfeee1;
+    --warn: #a97909;
+    --warn-soft: #f3e8cf;
+    --critical: #b33f3f;
+    --critical-soft: #f6e0e0;
+
+    --radius: 6px;
+    --shadow: 0 1px 2px rgba(20, 22, 20, 0.05), 0 14px 32px -12px rgba(20, 22, 20, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    color: var(--ink);
+    font-family: "Noto Sans TC", "Public Sans", -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.7;
+    font-size: 18px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--accent-soft); color: var(--accent-strong); }
+
+  h1, h2, h3 {
+    font-family: "Noto Serif TC", "Source Serif 4", serif;
+    line-height: 1.35;
+    text-wrap: balance;
+    margin: 0;
+    color: var(--ink);
+  }
+  h1, h2 { font-weight: 700; }
+  h3 { font-weight: 600; }
+
+  .mono {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  a { color: var(--accent-strong); }
+
+  p { margin: 0 0 1.1em; color: var(--ink-soft); max-width: 62ch; }
+  p:last-child { margin-bottom: 0; }
+
+  section, header.hero {
+    padding: 96px 0;
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: 72px;
+  }
+  section:last-of-type { border-bottom: none; }
+
+  figure { margin: 40px 0 0; }
+  figcaption {
+    margin-top: 16px;
+    font-size: 14.5px;
+    color: var(--ink-faint);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    max-width: 66ch;
+  }
+
+  svg { max-width: 100%; height: auto; display: block; }
+
+  /* ---------- Content column (centered within the rail-offset area) ---------- */
+  .wrap, .wrap-wide {
+    margin: 0 auto;
+    padding: 0 48px;
+  }
+  .wrap { max-width: 860px; }
+  .wrap-wide { max-width: 1180px; }
+
+  main, header.hero, footer { margin-left: 288px; }
+
+  /* ---------- Eyebrow / chapter chip ---------- */
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+    margin-bottom: 22px;
+  }
+  .eyebrow-chip {
+    background: var(--accent-strong);
+    color: #fff;
+    font-weight: 700;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    padding: 5px 11px;
+    border-radius: 4px;
+    flex: 0 0 auto;
+  }
+  .subeyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.1em;
+    color: var(--data-blue-strong);
+    margin-bottom: 16px;
+  }
+  .subeyebrow::before { content: ""; width: 20px; height: 2px; background: var(--data-blue); display: inline-block; }
+
+  /* ---------- Rail navigation (desktop) ---------- */
+  .railnav {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 288px;
+    background: var(--surface-2);
+    border-right: 1px solid var(--border);
+    box-shadow: 6px 0 24px -18px rgba(20, 22, 20, 0.35);
+    padding: 40px 30px 26px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    z-index: 30;
+  }
+  .rail-brand-name {
+    font-family: "Noto Serif TC", serif;
+    font-weight: 700;
+    font-size: 17.5px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .rail-brand-name .x { color: var(--ink-faint); font-weight: 400; padding: 0 2px; }
+  .rail-brand-sub {
+    margin-top: 7px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    color: var(--accent-strong);
+  }
+  .rail-list { list-style: none; margin: 40px 0 0; padding: 0; flex: 1; }
+  .rail-list li + li { margin-top: 2px; }
+  .rail-list a {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 10px;
+    border-radius: 5px;
+    text-decoration: none;
+    color: var(--ink-faint);
+    border-left: 3px solid transparent;
+    transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+  }
+  .rail-list a:hover { color: var(--ink); background: var(--surface); }
+  .rail-list a.active {
+    color: var(--ink);
+    border-left-color: var(--accent);
+    background: var(--surface);
+    font-weight: 600;
+  }
+  .rail-num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--accent-strong);
+    flex: 0 0 auto;
+  }
+  .rail-list a.active .rail-num { color: var(--accent); }
+  .rail-label { font-size: 14px; }
+  .rail-foot { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .rail-tag {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    color: var(--ink-faint);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  /* ---------- Condensed top nav (narrow) ---------- */
+  .topnav { display: none; }
+  .topnav-scroll { display: flex; gap: 6px; overflow-x: auto; padding: 12px 20px; }
+  .topnav-scroll a {
+    flex: 0 0 auto;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    color: var(--ink-faint);
+    border: 1px solid var(--border-strong);
+    text-decoration: none;
+    background: var(--surface-2);
+  }
+  .topnav-scroll a.active { background: var(--accent-strong); color: #fff; border-color: var(--accent-strong); }
+
+  /* ---------- Scroll progress ---------- */
+  .progress-rail { position: fixed; top: 0; left: 288px; right: 0; height: 3px; z-index: 40; background: transparent; }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent); }
+
+  @media (max-width: 1179px) {
+    .railnav { display: none; }
+    .topnav {
+      display: block;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .progress-rail { left: 0; }
+    main, header.hero, footer { margin-left: 0; }
+    .wrap, .wrap-wide { padding: 0 24px; }
+  }
+
+  /* ---------- Hero ---------- */
+  header.hero { background: var(--surface); }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 64px; align-items: center; }
+  @media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; gap: 48px; } }
+  .hero h1 {
+    font-size: clamp(36px, 3.6vw, 52px);
+    letter-spacing: -0.01em;
+  }
+  .hero .sub {
+    margin-top: 24px;
+    font-size: 19.5px;
+    max-width: 52ch;
+    color: var(--ink-soft);
+  }
+  .hero .meta-row {
+    margin-top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13.5px;
+    color: var(--ink-faint);
+  }
+  .hero .meta-row span b { color: var(--ink-soft); font-weight: 600; }
+  .hero-figure { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
+  .hero-figure figure { margin-top: 0; }
+  .hero-figure figcaption { margin-top: 14px; }
+
+  /* ---------- Section heading ---------- */
+  .sec-head { max-width: 66ch; margin-bottom: 44px; }
+  .sec-head h2 { font-size: clamp(26px, 2.2vw, 34px); }
+  .sec-head .lede { margin-top: 16px; font-size: 18.5px; }
+
+  /* ---------- Cards / grid ---------- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 780px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 26px;
+  }
+  .card h3 { font-size: 19px; margin-bottom: 10px; }
+  .card p { font-size: 16.5px; margin-bottom: 0; }
+  .card .card-tag {
+    display: inline-block;
+    background: var(--data-blue-soft);
+    color: var(--data-blue-strong);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+  }
+
+  /* ---------- Simple bullet list (section 01) ---------- */
+  .simple-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+  .simple-list li {
+    display: flex;
+    gap: 16px;
+    padding: 19px 4px;
+    border-bottom: 1px solid var(--border);
+    font-size: 18px;
+    color: var(--ink-soft);
+  }
+  .simple-list li::before { content: "—"; color: var(--accent); font-weight: 700; flex: 0 0 auto; }
+  .simple-list li b { color: var(--ink); font-weight: 700; }
+
+  /* ---------- Chat / dialogue example (section 03) ---------- */
+  .chatlog {
+    margin-top: 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    box-shadow: var(--shadow);
+    padding: 24px 26px;
+  }
+  .chatlog p {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 15px;
+    line-height: 1.85;
+    max-width: none;
+    margin: 0 0 15px;
+    color: var(--ink-soft);
+  }
+  .chatlog p:last-child { margin-bottom: 0; }
+  .chatlog .who { color: var(--accent-strong); font-weight: 700; }
+  .chatlog .who.ai { color: var(--data-blue-strong); }
+
+  /* ---------- Owner columns (section 06) ---------- */
+  .owner-col {
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 26px 28px;
+  }
+  .owner-col h3 {
+    font-size: 16px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    margin-bottom: 16px;
+  }
+  .owner-col ul { margin: 0; padding: 0; list-style: none; }
+  .owner-col li { padding: 11px 0; border-top: 1px solid var(--border); font-size: 16px; color: var(--ink-soft); }
+  .owner-col li:first-child { border-top: none; padding-top: 0; }
+  .owner-col li b { color: var(--ink); font-weight: 700; }
+
+  .moat-line {
+    text-align: center;
+    margin: 26px 0 0;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 14px;
+    color: var(--ink-faint);
+  }
+
+  /* ---------- Value strip (section 06) ---------- */
+  .value-block .who {
+    display: inline-block;
+    background: var(--data-blue-soft);
+    color: var(--data-blue-strong);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+  }
+  .value-block ul { margin: 0; padding: 0; list-style: none; }
+  .value-block li { position: relative; padding-left: 22px; margin-bottom: 9px; font-size: 16px; color: var(--ink-soft); }
+  .value-block li:last-child { margin-bottom: 0; }
+  .value-block li::before {
+    content: ""; position: absolute; left: 0; top: 10px; width: 9px; height: 2px; background: var(--accent);
+  }
+
+  /* ---------- Next steps (section 07) ---------- */
+  .steps { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid var(--border); }
+  .step { display: flex; gap: 20px; padding: 22px 4px; border-bottom: 1px solid var(--border); }
+  .step-num {
+    flex: 0 0 42px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent-strong);
+    padding-top: 2px;
+  }
+  .step-body { flex: 1 1 auto; min-width: 0; }
+  .step-body h3 { font-size: 17.5px; margin-bottom: 5px; }
+  .step-body p { font-size: 16px; margin-bottom: 0; }
+
+  .note-box {
+    margin-top: 32px;
+    padding: 22px 26px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    box-shadow: var(--shadow);
+    font-size: 15.5px;
+    color: var(--ink-soft);
+  }
+  .note-box b { color: var(--ink); }
+
+  footer { padding: 48px 0 64px; }
+  footer .wrap-wide {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--ink-faint);
+  }
+</style>
+</head>
+<body>
+
+<nav class="railnav" aria-label="章節導覽">
+  <div>
+    <div class="rail-brand-name">創代科技 <span class="x">×</span> 卓益芯奇</div>
+    <div class="rail-brand-sub">流體輸送設備 AI-KM · 合作提案</div>
+  </div>
+  <ol class="rail-list">
+    <li><a href="#ch-00"><span class="rail-num">00</span><span class="rail-label">概觀</span></a></li>
+    <li><a href="#ch-01"><span class="rail-num">01</span><span class="rail-label">為什麼是現在</span></a></li>
+    <li><a href="#ch-02"><span class="rail-num">02</span><span class="rail-label">核心問題</span></a></li>
+    <li><a href="#ch-03"><span class="rail-num">03</span><span class="rail-label">聯合解決方案</span></a></li>
+    <li><a href="#ch-04"><span class="rail-num">04</span><span class="rail-label">系統架構</span></a></li>
+    <li><a href="#ch-05"><span class="rail-num">05</span><span class="rail-label">分階段路線圖</span></a></li>
+    <li><a href="#ch-06"><span class="rail-num">06</span><span class="rail-label">團隊與價值</span></a></li>
+    <li><a href="#ch-07"><span class="rail-num">07</span><span class="rail-label">下一步</span></a></li>
+  </ol>
+  <div class="rail-foot">
+    <span class="rail-tag">草案 v3</span>
+    <span class="rail-tag">內部對齊用</span>
+  </div>
+</nav>
+
+<nav class="topnav" aria-label="章節導覽（精簡）">
+  <div class="topnav-scroll">
+    <a href="#ch-00">00 概觀</a>
+    <a href="#ch-01">01 為什麼</a>
+    <a href="#ch-02">02 問題</a>
+    <a href="#ch-03">03 方案</a>
+    <a href="#ch-04">04 架構</a>
+    <a href="#ch-05">05 路線圖</a>
+    <a href="#ch-06">06 團隊</a>
+    <a href="#ch-07">07 下一步</a>
+  </div>
+</nav>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<header class="hero" id="ch-00">
+  <div class="wrap-wide">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-chip">00</span>合作提案草案</div>
+        <h1>手冊裡的那條曲線，該自己開口說話了</h1>
+        <p class="sub">卓益芯奇懂流體輸送設備在每一種操作狀態下該怎麼判斷、怎麼排除；創代科技懂怎麼把這份判斷力，變成台積電產線上隨時可以對話、可以追溯、完全跑在地端的智慧診斷夥伴。這份文件先把故事線和架構想清楚，數字留到我們對齊之後再一起算。</p>
+        <div class="meta-row">
+          <span><b>對象</b> — 卓益芯奇（合作對齊）</span>
+          <span><b>範疇</b> — 完整願景／分階段路線圖</span>
+          <span><b>狀態</b> — 草案 v3</span>
+        </div>
+      </div>
+      <div class="hero-figure">
+        <figure>
+          <svg viewBox="0 0 820 260" role="img" aria-label="左側為掃描手冊中模糊、不可搜尋的壓力曲線圖片；右側為同一條曲線經過數位化後，成為帶有座標、資料點與異常標記的結構化曲線">
+            <defs>
+              <marker id="arrow-hero" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+              </marker>
+            </defs>
+            <rect x="0" y="10" width="330" height="220" rx="4" fill="none" stroke="var(--border-strong)" stroke-width="1"/>
+            <text x="18" y="34" class="mono" font-size="12.5" fill="var(--ink-faint)" letter-spacing="0.06em">manual_pg14.jpg</text>
+            <polyline points="24,190 60,170 92,178 124,140 156,150 188,96 220,112 252,80 284,98 306,70"
+              fill="none" stroke="var(--ink-faint)" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+            <polyline points="24,192 58,172 90,180 122,142 158,152 186,98 222,110 250,82 286,100 306,72"
+              fill="none" stroke="var(--ink-faint)" stroke-width="1" stroke-linecap="round" opacity="0.35"/>
+            <text x="18" y="216" class="mono" font-size="12.5" fill="var(--ink-faint)">點陣圖 · 不可搜尋</text>
+
+            <line x1="352" y1="120" x2="470" y2="120" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arrow-hero)"/>
+            <text x="411" y="106" text-anchor="middle" class="mono" font-size="12" fill="var(--accent-strong)" letter-spacing="0.06em">數位轉換</text>
+
+            <rect x="492" y="10" width="328" height="220" rx="4" fill="none" stroke="var(--border-strong)" stroke-width="1"/>
+            <text x="510" y="34" class="mono" font-size="12.5" fill="var(--accent-strong)" letter-spacing="0.06em">curve.structured.json</text>
+            <g stroke="var(--border)" stroke-width="1">
+              <line x1="510" y1="190" x2="800" y2="190"/>
+              <line x1="510" y1="150" x2="800" y2="150"/>
+              <line x1="510" y1="110" x2="800" y2="110"/>
+              <line x1="510" y1="70" x2="800" y2="70"/>
+            </g>
+            <polyline points="516,190 552,170 584,178 616,140 648,150 680,96 712,112 744,80 776,98 798,70"
+              fill="none" stroke="var(--data-blue)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <g fill="var(--data-blue)">
+              <circle cx="516" cy="190" r="3"/>
+              <circle cx="616" cy="140" r="3"/>
+              <circle cx="712" cy="112" r="3"/>
+              <circle cx="798" cy="70" r="3.5"/>
+            </g>
+            <circle cx="798" cy="70" r="7" fill="none" stroke="var(--critical)" stroke-width="1.5"/>
+            <text x="798" y="54" text-anchor="end" class="mono" font-size="12" fill="var(--critical)">偏離正常區間</text>
+            <text x="510" y="216" class="mono" font-size="12.5" fill="var(--data-blue-strong)">結構化數據 · 可比對</text>
+          </svg>
+          <figcaption>圖 0 — 同一張壓力曲線，兩種可用性：掃描手冊頁 vs. AI-KM 能即時比對推論的結構化曲線。</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 01 Why Now -->
+  <section id="ch-01">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="eyebrow-chip">01</span>為什麼是現在</div>
+        <h2>五個理由，說明現在做這件事的時機</h2>
+      </div>
+      <ul class="simple-list">
+        <li>晶圓廠持續推動智慧製造，但異常判斷仍仰賴人員經驗與紙本手冊</li>
+        <li>資深工程師的判斷邏輯集中在少數人身上，<b>人員異動就是知識斷層</b></li>
+        <li>客戶端作業環境要求<b>完全封閉地端</b>，無法直接套用雲端 AI 服務</li>
+        <li>流體輸送設備的故障排除高度仰賴精確的壓力／流量曲線判讀，誤判代價高</li>
+        <li>卓益芯奇的設備知識 ＋ 創代科技的地端 AI-KM 工程，是少數同時滿足以上條件的組合</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 02 Core problem -->
+  <section id="ch-02" style="background:var(--surface); background-image:none;">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="eyebrow-chip">02</span>核心問題</div>
+        <h2>不是「沒有依據」，是依據還鎖在圖片與語言裡</h2>
+        <p class="lede">卓益芯奇的原廠說明手冊，才是最權威的判斷依據——裡面完整記錄了不同操作狀態下的正常值、異常值與排除步驟。問題是這份依據目前只以圖片形式存在（壓力／流量曲線是 JPG，不是數值），而且不少設備的原廠手冊、甚至同一台設備裡不同零組件的說明文件，語言並不一致（英文、日文、韓文都有）。AI-KM 要做的第一步，就是把這些跨語言、跨格式的原廠內容，轉換成同一套結構化、可跨語言查詢比對的知識庫。</p>
+      </div>
+
+      <figure>
+        <svg viewBox="0 0 820 300" role="img" aria-label="壓力曲線圖，橫軸為製程時間，縱軸為壓力，圖中以三個顏色區塊標示正常、警戒、異常區間，曲線在後段進入異常區間並觸發標記">
+          <defs>
+            <clipPath id="chart-clip"><rect x="60" y="20" width="700" height="220"/></clipPath>
+          </defs>
+          <g clip-path="url(#chart-clip)">
+            <rect x="60" y="150" width="700" height="90" fill="var(--good-soft)"/>
+            <rect x="60" y="100" width="700" height="50" fill="var(--warn-soft)"/>
+            <rect x="60" y="20" width="700" height="80" fill="var(--critical-soft)"/>
+          </g>
+          <line x1="60" y1="20" x2="60" y2="240" stroke="var(--border-strong)" stroke-width="1"/>
+          <line x1="60" y1="240" x2="760" y2="240" stroke="var(--border-strong)" stroke-width="1"/>
+          <text x="60" y="260" class="mono" font-size="12.5" fill="var(--ink-faint)">製程時間 →</text>
+          <text x="18" y="24" class="mono" font-size="12.5" fill="var(--ink-faint)">壓力</text>
+
+          <text x="770" y="200" class="mono" font-size="12.5" font-weight="600" fill="var(--good)">正常</text>
+          <text x="770" y="128" class="mono" font-size="12.5" font-weight="600" fill="var(--warn)">警戒</text>
+          <text x="770" y="64" class="mono" font-size="12.5" font-weight="600" fill="var(--critical)">異常</text>
+
+          <polyline points="80,205 140,198 200,202 260,192 320,196 380,178 440,168 500,150 560,120 620,86 680,58 740,42"
+            fill="none" stroke="var(--data-blue)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="620" cy="86" r="4" fill="var(--surface-2)" stroke="var(--data-blue)" stroke-width="2"/>
+          <circle cx="740" cy="42" r="5" fill="var(--critical)"/>
+          <line x1="620" y1="86" x2="620" y2="20" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 4"/>
+          <text x="624" y="34" class="mono" font-size="12" fill="var(--ink-faint)">跨越警戒線</text>
+
+          <line x1="740" y1="42" x2="740" y2="264" stroke="var(--critical)" stroke-width="1" stroke-dasharray="3 4" opacity="0.5"/>
+          <text x="740" y="282" text-anchor="middle" class="mono" font-size="12" font-weight="600" fill="var(--critical)">觸發 AI-KM 建議</text>
+        </svg>
+        <figcaption>圖 1 — 每一種氣體／化學前驅體、每一台設備的正常／警戒／異常區間都不同，且會隨曲線位置動態變化。這正是為什麼「經驗」很難寫成一份通用規則書，卻很適合變成可以持續比對的結構化資料。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 03 Joint solution -->
+  <section id="ch-03">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="eyebrow-chip">03</span>聯合解決方案</div>
+        <h2>卓益芯奇懂設備，創代科技懂怎麼讓設備知識被 AI 讀懂</h2>
+        <p class="lede">「流體輸送設備 AI-KM」不是套用通用大型語言模型的聊天機器人，而是一套以卓益芯奇的原廠手冊、故障案例為根據，即時比對現場 sensor 數據的對話式診斷 agent。工程師問「這是不是異常」、「現在該怎麼處理」，AI 給出的每一個建議都能回溯到手冊條文或過去案例——不是黑箱猜測，最終處置也仍由工程師決定。</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="card-tag">輸入</span>
+          <h3>手冊＋案例＋即時數據</h3>
+          <p>數位化後的曲線、故障排除邏輯，加上現場 sensor 即時串流，是 AI-KM 唯一的知識來源。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">推論</span>
+          <h3>比對，而非猜測</h3>
+          <p>每一次判斷都是拿當下數值比對結構化曲線的正常／警戒／異常區間，建議可追溯到出處。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">輸出</span>
+          <h3>AI 建議，人員決策</h3>
+          <p>系統在產線上的角色是協作者，不是自動控制者——最終排除動作，仍由人員確認執行。</p>
+        </div>
+      </div>
+
+      <div style="margin-top:44px;">
+        <div class="subeyebrow">情境範例</div>
+        <div class="chatlog">
+          <p><span class="who">工程師</span> — GD-12 前驅體輸送異常，壓力數值一直跳動，這是不是有問題？</p>
+          <p><span class="who ai">流體輸送設備 AI-KM</span> — 目前讀值已超出 GD-12 標準操作曲線的警戒區間（原廠手冊 §4.2／圖17）。資料庫中有一筆相近案例（案例編號 #118），當時處置方式為檢查上游穩壓閥。建議先確認穩壓閥狀態，再進行下一步排除。</p>
+          <p><span class="who">工程師</span> — 確認是穩壓閥鬆動，已處理。</p>
+          <p><span class="who ai">流體輸送設備 AI-KM</span> — 已記錄此次確認結果，後續遇到相同曲線特徵時，會優先提示這個排除路徑。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 Architecture -->
+  <section id="ch-04" style="background:var(--surface); background-image:none;">
+    <div class="wrap-wide">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="eyebrow-chip">04</span>系統架構</div>
+        <h2>從一本手冊，到一個會持續變聰明的地端系統</h2>
+        <p class="lede">整套系統會先在創代的實驗室環境完成開發與驗證，通過資安／確效流程後，才以封裝方式匯入台積電要求的封閉地端環境（不對外連網）。讓它長期有價值的，是最後那個回饋環：工程師每一次確認或修正，都會回寫進知識庫，讓下一次的判斷更準。</p>
+      </div>
+
+      <figure>
+        <svg viewBox="0 0 980 460" role="img" aria-label="系統架構圖：原廠手冊在創代實驗室環境中經數位化進入結構化知識庫，驗證通過後匯入台積電封閉地端環境；結構化知識庫與即時感測數據一同提供給地端AI-KM推論引擎，推論引擎輸出附引用來源的建議給人機協作介面，人員的確認與修正回寫進結構化知識庫，形成持續學習的封閉環路">
+          <defs>
+            <marker id="arrow-arch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+            </marker>
+          </defs>
+
+          <rect x="0" y="150" width="190" height="150" rx="8" fill="var(--surface-2)" stroke="var(--data-blue)" stroke-width="1.25" stroke-dasharray="5 5"/>
+          <text x="8" y="140" class="mono" font-size="12.5" font-weight="600" fill="var(--data-blue-strong)" letter-spacing="0.03em">創代實驗室環境</text>
+          <text x="8" y="304" class="mono" font-size="11.5" fill="var(--data-blue-strong)" letter-spacing="0.02em">（開發與驗證）</text>
+
+          <rect x="210" y="70" width="754" height="360" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.25" stroke-dasharray="5 5"/>
+          <text x="228" y="56" class="mono" font-size="13" font-weight="600" fill="var(--accent-strong)" letter-spacing="0.05em">台積電封閉地端環境（無對外連線）</text>
+
+          <rect x="16" y="180" width="150" height="80" rx="4" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+          <text x="91" y="214" text-anchor="middle" class="mono" font-size="13" fill="var(--ink)">原廠手冊</text>
+          <text x="91" y="232" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">PDF ／ 曲線 JPG</text>
+
+          <line x1="166" y1="220" x2="230" y2="220" stroke="currentColor" stroke-width="1.25" marker-end="url(#arrow-arch)"/>
+          <text x="198" y="208" text-anchor="middle" class="mono" font-size="11" fill="var(--ink-faint)">數位化</text>
+
+          <rect x="230" y="170" width="180" height="100" rx="4" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+          <text x="320" y="212" text-anchor="middle" class="mono" font-size="13" fill="var(--ink)">結構化知識庫</text>
+          <text x="320" y="230" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">曲線數據 ／ 故障案例</text>
+          <text x="320" y="246" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">持續累積</text>
+
+          <rect x="230" y="330" width="180" height="80" rx="4" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+          <text x="320" y="364" text-anchor="middle" class="mono" font-size="13" fill="var(--ink)">現場 Sensor</text>
+          <text x="320" y="382" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">即時壓力／流量數據</text>
+
+          <rect x="470" y="230" width="200" height="110" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.25"/>
+          <text x="570" y="278" text-anchor="middle" font-family="IBM Plex Mono" font-size="14" fill="var(--accent-strong)" font-weight="700">AI-KM 推論引擎</text>
+          <text x="570" y="298" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-soft)">地端部署 ／ 對話介面</text>
+          <text x="570" y="316" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-soft)">曲線比對 ＋ 異常判讀</text>
+
+          <line x1="410" y1="215" x2="470" y2="255" stroke="currentColor" stroke-width="1.25" marker-end="url(#arrow-arch)"/>
+          <text x="440" y="215" text-anchor="middle" class="mono" font-size="11" fill="var(--ink-faint)">索引</text>
+
+          <line x1="410" y1="370" x2="470" y2="310" stroke="currentColor" stroke-width="1.25" marker-end="url(#arrow-arch)"/>
+          <text x="440" y="360" text-anchor="middle" class="mono" font-size="11" fill="var(--ink-faint)">即時比對</text>
+
+          <rect x="740" y="230" width="200" height="110" rx="4" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+          <text x="840" y="272" text-anchor="middle" class="mono" font-size="13" fill="var(--ink)">人機協作介面</text>
+          <text x="840" y="290" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">建議＋引用來源</text>
+          <text x="840" y="306" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">人員最終確認</text>
+          <text x="840" y="322" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="var(--good)">執行者：工程師</text>
+
+          <line x1="670" y1="285" x2="740" y2="285" stroke="currentColor" stroke-width="1.25" marker-end="url(#arrow-arch)"/>
+          <text x="705" y="273" text-anchor="middle" class="mono" font-size="11" fill="var(--ink-faint)">建議</text>
+
+          <path d="M 840 340 L 840 400 L 320 400 L 320 410" fill="none" stroke="var(--data-blue)" stroke-width="1.25" stroke-dasharray="4 4" marker-end="url(#arrow-arch)"/>
+          <text x="580" y="418" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="var(--data-blue-strong)">人員確認／修正 → 回寫知識庫（持續學習）</text>
+        </svg>
+        <figcaption>圖 2 — 左側虛線框是創代的實驗室環境（開發與驗證），右側虛線框是台積電的封閉地端環境（正式運作）；兩者之間只有「驗證通過的封裝」會被匯入，運作期間不需要、也不會對外連線。</figcaption>
+      </figure>
+
+      <div style="margin-top:60px;">
+        <h3 style="font-family:'Noto Serif TC', serif; font-size:21px; margin-bottom:12px;">軟體套件選型：主流、開源、地端可控</h3>
+        <p style="max-width:70ch; font-size:17px;">選型上優先採用主流、開源、且已經過大規模社群驗證的套件——一方面降低授權成本，一方面確保未來維運不會綁死在單一供應商身上，也方便日後依卓益芯奇的設備線持續擴充。</p>
+        <div class="grid-3" style="margin-top:26px;">
+          <div class="card">
+            <span class="card-tag">語意檢索</span>
+            <h3>BGE-M3 嵌入模型</h3>
+            <p>開源、原生支援多語言（含中／英／日／韓），對應手冊跨語言檢索的需求。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">向量資料庫</span>
+            <h3>Qdrant</h3>
+            <p>開源、可完全地端自架，查詢效能與維運成本平衡，已有實際專案落地經驗。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">語言模型推論</span>
+            <h3>開源模型 ＋ 地端量化推論</h3>
+            <p>透過 vLLM／Ollama 等框架地端執行，不呼叫外部 API，推論完全留在封閉環境內。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">手冊數位化</span>
+            <h3>OpenCV 曲線擷取 ＋ 多語言 OCR</h3>
+            <p>將圖片格式的曲線與跨語言文字，轉換為結構化、可比對、可翻譯的數據。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">部署封裝</span>
+            <h3>Docker 容器化</h3>
+            <p>實驗室驗證完成後，以標準化封裝方式匯入地端環境，降低部署與版本管理風險。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">系統整合</span>
+            <h3>輕量 RAG 編排框架</h3>
+            <p>避免綁定單一供應商，方便後續依設備線與案例量持續客製調整。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 Roadmap -->
+  <section id="ch-05">
+    <div class="wrap-wide">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="eyebrow-chip">05</span>分階段路線圖</div>
+        <h2>從一台設備的助手，到一整個樓層的知識中樞</h2>
+        <p class="lede">不是一次要台積電買單一個完整系統。先在單一設備上證明「數位化 ＋ 對話診斷」真的有用，再往樓層、往全廠擴張——每一階段都是前一階段的自然延伸，不是重新開始。</p>
+      </div>
+
+      <figure>
+        <svg viewBox="0 0 980 300" role="img" aria-label="三階段路線圖：第一階段單機樹莓派搭配IO介面做單一設備診斷；第二階段模組化樓層Hub串連同樓層全部設備並提供樓層儀表板；第三階段延伸為全廠AI-KM知識中樞網絡">
+          <defs>
+            <marker id="arrow-road" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+            </marker>
+          </defs>
+
+          <line x1="70" y1="150" x2="910" y2="150" stroke="var(--border-strong)" stroke-width="1.5" marker-end="url(#arrow-road)"/>
+
+          <circle cx="130" cy="150" r="7.5" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="3"/>
+          <text x="130" y="112" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="var(--accent-strong)">01</text>
+          <text x="130" y="132" text-anchor="middle" font-family="Noto Sans TC" font-weight="600" font-size="14.5" fill="var(--ink)">單機 MVP</text>
+          <text x="130" y="182" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">樹莓派 ＋ IO 介面</text>
+          <text x="130" y="198" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">單一設備故障診斷</text>
+
+          <text x="340" y="140" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">＋ 模組化 Hub 串連</text>
+
+          <circle cx="500" cy="150" r="7.5" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="3"/>
+          <text x="500" y="112" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="var(--accent-strong)">02</text>
+          <text x="500" y="132" text-anchor="middle" font-family="Noto Sans TC" font-weight="600" font-size="14.5" fill="var(--ink)">樓層 Hub</text>
+          <text x="500" y="182" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">串連同樓層全部設備</text>
+          <text x="500" y="198" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">樓層級 Dashboard</text>
+
+          <text x="710" y="140" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">＋ 跨樓層知識中樞</text>
+
+          <circle cx="870" cy="150" r="7.5" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="3"/>
+          <text x="870" y="112" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="var(--accent-strong)">03</text>
+          <text x="870" y="132" text-anchor="middle" font-family="Noto Sans TC" font-weight="600" font-size="14.5" fill="var(--ink)">全廠 AI-KM</text>
+          <text x="870" y="182" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">跨樓層設備知識網絡</text>
+          <text x="870" y="198" text-anchor="middle" class="mono" font-size="11.5" fill="var(--ink-faint)">長期資料資產</text>
+        </svg>
+        <figcaption>圖 3 — 每一段箭頭代表的是「多加了什麼」，而不是換一套系統：Hub 是單機的串連，全廠網絡是 Hub 的串連。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 06 Team & value -->
+  <section id="ch-06" style="background:var(--surface); background-image:none;">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="eyebrow-chip">06</span>團隊與價值</div>
+        <h2>少了任何一邊，這件事都做不出來</h2>
+      </div>
+      <div class="grid-2">
+        <div class="owner-col">
+          <h3>卓益芯奇帶來的</h3>
+          <ul>
+            <li><b>設備領域知識</b> — 判斷邏輯是多年案例累積出來的</li>
+            <li><b>已驗證的故障案例</b> — 真實發生過、有結論的案例</li>
+            <li><b>既有信任與裝機基礎</b> — 天然的部署入口</li>
+          </ul>
+        </div>
+        <div class="owner-col">
+          <h3>創代科技帶來的</h3>
+          <ul>
+            <li><b>知識素材數位化能力</b> — 圖片曲線與跨語言手冊轉結構化數據</li>
+            <li><b>地端 AI-KM 工程經驗</b> — 封閉環境 RAG／對話系統落地能力</li>
+            <li><b>人機協作介面設計</b> — 建議附引用來源、人員決策的產品邏輯</li>
+          </ul>
+        </div>
+      </div>
+      <p class="moat-line">通用 AI 廠商能做對話介面，但沒有卓益芯奇的曲線與案例；設備商能提供資料，但不做地端 AI 工程——這個交會點，就是護城河。</p>
+
+      <div class="grid-2" style="margin-top:32px;">
+        <div class="value-block">
+          <span class="who">對卓益芯奇的價值</span>
+          <ul>
+            <li>從單次設備銷售，變成長期系統關係</li>
+            <li>設備線多一個「智慧就緒」的差異化賣點</li>
+            <li>加深與台積電的合作黏著度</li>
+          </ul>
+        </div>
+        <div class="value-block">
+          <span class="who">對台積電的價值</span>
+          <ul>
+            <li>縮短異常排除時間，不必等資深工程師到場</li>
+            <li>判斷邏輯系統化，人員輪調不等於知識斷層</li>
+            <li>完全地端運作，處理過程可回溯稽核</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 Next steps -->
+  <section id="ch-07">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="eyebrow-chip">07</span>下一步</div>
+        <h2>先把範疇對齊，再一起把它做出來</h2>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-body">
+            <h3>內部對齊會議</h3>
+            <p>創代科技與卓益芯奇先確認這份故事線、分階段範疇是否符合彼此想像，有落差的地方在這一步先講開。</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-body">
+            <h3>選定試點設備</h3>
+            <p>從卓益芯奇的產品線（GD／LD 系列）中挑 1～2 款代表性設備，作為手冊與曲線圖數位化的第一批素材。</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-body">
+            <h3>規劃 MVP 驗證場域與時程</h3>
+            <p>確認單機 MVP（樹莓派＋IO 介面）在什麼場域、什麼時間點可以先跑起來驗證。</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">04</div>
+          <div class="step-body">
+            <h3>共同設計商業條款</h3>
+            <p>範疇對齊、MVP 驗證方向明確之後，再一起討論一次性費用、年度服務費與分潤比例怎麼配置。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="note-box">
+        <b>關於商業模式：</b>這份文件先聚焦在「為什麼值得做」與「怎麼一起做出來」。一次性費用、年度訂閱、分潤比例，會在雙方對產品範疇與試點結果有共識之後，再共同設計——這樣談出來的條件，才會是雙方都有長期誘因維護這套系統的條件。
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap-wide">
+    <span>創代科技 × 卓益芯奇 · 流體輸送設備 AI-KM 提案草案</span>
+    <span>本文件為創代科技與卓益芯奇（聯絡窗口：陳博士）之間的合作討論草案，非對外發布版本</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('a[href^="#ch-"]'));
+  var chapters = Array.prototype.slice.call(document.querySelectorAll('[id^="ch-"]'));
+  var fill = document.querySelector('.progress-fill');
+
+  function setActive(id) {
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+    });
+  }
+
+  if ('IntersectionObserver' in window && chapters.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) setActive(entry.target.id);
+      });
+    }, { rootMargin: '-35% 0px -55% 0px', threshold: 0 });
+    chapters.forEach(function (c) { io.observe(c); });
+  }
+
+  function updateProgress() {
+    if (!fill) return;
+    var el = document.documentElement;
+    var scrollable = el.scrollHeight - el.clientHeight;
+    var pct = scrollable > 0 ? el.scrollTop / scrollable : 0;
+    fill.style.width = Math.min(100, Math.max(0, pct * 100)) + '%';
+  }
+  document.addEventListener('scroll', updateProgress, { passive: true });
+  updateProgress();
+})();
+</script>
+</body>
+</html>
